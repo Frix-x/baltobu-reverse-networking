@@ -13,10 +13,12 @@ ABI recovered here is the boundary Bambu themselves expose to their
 AGPLv3 application; rebuilding a free library against that boundary is
 exactly what AGPLv3 exists to enable.
 
-The matching Linux `libbambu_networking.so` and macOS
-`libbambu_networking.dylib` have not yet been analyzed. The public ABI
-is expected to match across the three operating systems but that
-hypothesis is yet to be confirmed.
+The matching Linux `libbambu_networking.so` has since been
+cross-analyzed (a later `02.07`-family build under the same VMProtect
+protector; see [`docs/28-linux-so-recovery.md`](docs/28-linux-so-recovery.md)),
+which confirms the public ABI matches between Windows and Linux. The
+macOS `libbambu_networking.dylib` has not yet been analyzed but is
+expected to match.
 
 ## Start here
 
@@ -84,6 +86,19 @@ The Authenticode signature is intact and validates against the OS
 trust store. The analyzed DLL is a genuine, untampered Bambu Lab build,
 but this was expected as gathered automatically by running official Bambu Studio.
 
+The table above is the **primary** analyzed artefact. The companion
+analysis (docs 08–31) additionally draws on the sources below — analysis
+inputs only; no vendor binary is redistributed here:
+
+| Companion source | Provenance |
+|---|---|
+| Linux `libbambu_networking.so` | a later `02.07`-family build under the same VMProtect 3.x protector; used for cross-source ABI confirmation ([`docs/28-linux-so-recovery.md`](docs/28-linux-so-recovery.md)) |
+| Symbol-bearing Linux build `01.07.01.04` | retains demangled C++ symbols; used to recover exact ABI signatures ([`docs/08-linux-rosetta.md`](docs/08-linux-rosetta.md)) |
+| Live `02.07.x` account / printer captures | on-wire validation of the login, print, command-security, and file-transfer flows ([`docs/29-cloud-print-live.md`](docs/29-cloud-print-live.md)) |
+
+A consolidated, step-by-step reproduction guide for every method below is
+in [`docs/32-reproduction-methods.md`](docs/32-reproduction-methods.md).
+
 ## What has been recovered
 
 The library exposes a C ABI of 128 functions across two namespaces:
@@ -103,6 +118,25 @@ internal class structure (from RTTI), the JSON message schemas with
 types and optionality, the library-internal and Bambu application
 error codes, the login and bind state machine, the FT command enum,
 and the agent's internal struct layout.
+
+## Companion analysis and live validation (docs 08–31)
+
+The series has since been extended well beyond the initial static
+analysis. Later documents cross-check the findings against the
+symbol-bearing Linux `libbambu_networking.so` of the same family,
+validate the wire protocol against live on-wire captures, and map the
+subsystems the first pass left open: the camera/file media plane
+(ThroughTek Kalay + Agora), the OSS/S3 cloud-print upload, the MQTT
+command-security layer (app-certificate RSA-SHA256 signing), and the
+cloud file-transfer tunnel.
+[`docs/31-status-and-remaining-gate.md`](docs/31-status-and-remaining-gate.md)
+is the capstone: it states what is closed and the single server-side
+gate that remains — application-certificate *acquisition*, which depends
+on a vendor-embedded client key that is out of scope for clean-room
+interop, exactly as the Kalay license is for the P2P transports. All of
+this is fresh-prose documentation under the same clean-room boundary
+described below; see [`docs/README.md`](docs/README.md) for the full
+reading order (waves 08–31).
 
 ## Quick start
 
